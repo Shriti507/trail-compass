@@ -29,8 +29,17 @@ export default function CompassScreen({ navigation }) {
 
     const askForPermission = async () => {
       // TODO a) Ask for location permission
+      let {status}=await Location.requestForegroundPermissionsAsync()
+      // console.log(status)
+      if (status!=='granted'){
+        console.log("permission denied")
+      }
 
       // TODO b) Get One-time position and save the coordinates
+      let currentLocation=await Location.getCurrentPositionAsync({})
+      setCoords({latitude: currentLocation.coords.latitude, longitude:currentLocation.coords.longitude})
+      // console.log(currentLocation)
+      
 
       //* (GIVEN): Heading watcher (0..360 degrees)
       headingSub = await Location.watchHeadingAsync(({ trueHeading }) => {
@@ -98,6 +107,19 @@ export default function CompassScreen({ navigation }) {
     }
     // TODO(2): push new pin {id, lat, lon, heading, ts} to state and savePins(next)
     setSnack("TODO: save pin");
+    const newPins={
+      id:Date.now().toString(),
+      lat:coords.latitude , 
+      lon:coords.longitude,
+      heading:heading,
+      ts:nowISO()
+    }
+    const next=[newPins,...pins]
+    setPins(next)
+    await savePins(next)
+    setSnack("pin saved")
+    
+    // console.log(pins)
   };
 
   const copyCoords = async () => {
@@ -106,6 +128,10 @@ export default function CompassScreen({ navigation }) {
       return;
     }
     // TODO(3): Clipboard.setStringAsync("lat, lon") then snackbar
+    await Clipboard.setStringAsync(`${fmt(coords.latitude)}, ${fmt(coords.longitude)} `)
+    setSnack("copied");
+    
+
   };
 
   const shareCoords = async () => {
@@ -114,6 +140,17 @@ export default function CompassScreen({ navigation }) {
       return;
     }
     // TODO(4): Share.share with message including coords + heading + cardinal
+    const latitude=fmt(coords.latitude)
+    const longitude=fmt(coords.longitude)
+    // const heading=toCardinal(headingSub??0)
+    // const heading=toCardinal(pointsForHeading(((heading ?? 0) + 180) % 360))
+    // console.log(pointsForHeading(((heading ?? 0) + 180) % 360))
+    // const heading=toCardinal(((heading ?? 0) + 180) % 360)
+    const head=Math.round(heading??0)
+    const degree=toCardinal(heading??0)
+    
+    const message=`I am here: ${latitude} , ${longitude} ,${head} ${degree}`
+    await Share.share({message})
   };
 
   // Make DARK end point opposite heading: add 180°

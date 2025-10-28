@@ -4,7 +4,13 @@ const KEY = "TRAIL_COMPASS_PINS_V1";
 // TODO: Load the saved pins
 export async function loadPins() {
   try {
-  } catch {
+    const getPins=await AsyncStorage.getItem(KEY)
+    if (getPins!==null){
+      return JSON.parse(getPins)
+      
+    }
+    return []
+  } catch(err) {
     return [];
   }
 }
@@ -12,5 +18,9 @@ export async function loadPins() {
 // TODO: Save the pins locally
 export async function savePins(pins) {
   try {
-  } catch {}
+    await AsyncStorage.setItem(KEY,JSON.stringify(pins))
+  } catch(err) {
+    console.log("error")
+
+  }
 }

@@ -2,6 +2,8 @@ import React, { useEffect, useState } from "react";
 import { View, StyleSheet, Share } from "react-native";
 import { Card, List, IconButton, Text, Snackbar } from "react-native-paper";
 import { loadPins, savePins } from "../storage";
+import {  nowISO } from "../utils/geo";
+
 
 export default function PinsScreen() {
   const [pins, setPins] = useState([]);
@@ -9,18 +11,38 @@ export default function PinsScreen() {
 
   useEffect(() => {
     // TODO(5): Load saved pins into state on mount
+    const loadData=async()=>{
+      const savedData=await loadPins()
+      // console.log(savedData)
+      if (savedData){
+        setPins(savedData)
+      }
+      else{
+        setPins([])
+      }
+    }
+    loadData()
+    
   }, []);
 
   const remove = async (id) => {
     // TODO(6): Delete pin by id and persist via savePins(next)
+    const next=pins.filter((p)=>p.id!==id)
+    setPins(next)
     setSnack("TODO: delete pin");
+    await savePins(next)
   };
 
   const sharePin = async (p) => {
     // TODO(7): Share pin location nicely (include timestamp if you like)
+    // console.log(p)
+    const message = `📍 Saved Pin\nLatitude: ${p.lat}\nLongitude: ${p.lon}\nTime: ${new Date(
+      p.ts
+    ).toLocaleString()}`;
     setSnack("TODO: share pin");
+    await Share.share({message})
+    setSnack("pin shared")
   };
-
   return (
     <View style={styles.container}>
       <Card style={styles.card}>
@@ -33,7 +55,9 @@ export default function PinsScreen() {
               {pins.map((p) => (
                 <List.Item
                   key={p.id}
-                  title={`${p.lat.toFixed(6)}, ${p.lon.toFixed(6)}`}
+                  // title={`${p.lat.toFixed(6)}, ${p.lon.toFixed(6)}`}
+                 
+                  title={`${Number(p.lat).toFixed(6)}, ${Number(p.lon).toFixed(6)}`}
                   description={new Date(p.ts).toLocaleString()}
                   left={(props) => <List.Icon {...props} icon="map-marker" />}
                   right={() => (
